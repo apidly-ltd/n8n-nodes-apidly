@@ -1,0 +1,48 @@
+<svg
+  height="32"
+  viewBox="0 0 32 32"
+  width="32"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title>Apidly</title>
+  <defs>
+    <linearGradient
+      gradientUnits="userSpaceOnUse"
+      id="mf"
+      x1="0"
+      x2="32"
+      y1="0"
+      y2="32"
+    >
+      <stop offset="0" stop-color="#8b7cff" />
+      <stop offset="0.55" stop-color="#6d5bff" />
+      <stop offset="1" stop-color="#4f3de4" />
+    </linearGradient>
+    <radialGradient
+      cx="31"
+      cy="32"
+      gradientUnits="userSpaceOnUse"
+      id="mg"
+      r="19"
+    >
+      <stop offset="0" stop-color="#22d3c5" stop-opacity="0.75" />
+      <stop offset="1" stop-color="#22d3c5" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect fill="url(#mf)" height="32" rx="8.5" width="32" />
+  <rect fill="url(#mg)" height="32" rx="8.5" width="32" />
+  <path
+    d="M8.5 0h15a8.5 8.5 0 0 1 8.5 8.5v3C26 9.4 21 8.6 16 8.6S6 9.4 0 11.5v-3A8.5 8.5 0 0 1 8.5 0Z"
+    fill="#fff"
+    fill-opacity="0.09"
+  />
+  <path
+    d="M9.2 23L16 9.4L22.8 23"
+    fill="none"
+    stroke="#ffffff"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3.4"
+  />
+  <circle cx="16" cy="20.6" fill="#ffffff" r="2.1" />
+</svg>
