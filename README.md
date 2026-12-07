@@ -1,11 +1,11 @@
 # n8n-nodes-apidly
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/apidly-ltd/n8n-nodes-apidly/blob/main/LICENSE.md)
 [![CI](https://github.com/apidly-ltd/n8n-nodes-apidly/actions/workflows/ci.yml/badge.svg)](https://github.com/apidly-ltd/n8n-nodes-apidly/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/apidly-ltd/n8n-nodes-apidly/badge)](https://securityscorecards.dev/viewer/?uri=github.com/apidly-ltd/n8n-nodes-apidly)
 [![Docs](https://img.shields.io/badge/docs-apidly.com-informational)](https://apidly.com/docs)
 
-![n8n-nodes-apidly: GPU servers with a spend cap, from n8n](./docs/social-preview.png)
+![n8n-nodes-apidly: GPU servers with a spend cap, from n8n](https://raw.githubusercontent.com/apidly-ltd/n8n-nodes-apidly/main/docs/social-preview.png)
 
 n8n community node for [Apidly](https://apidly.com): price and launch GPU servers with a spend cap and a maximum runtime, stop or delete them, check the monthly budget, and call your serverless endpoints with OpenAI-compatible chat.
 
@@ -61,7 +61,7 @@ Start and Restart write both rules to the server first; if that call fails, the 
 
 ## Screenshots
 
-![The Apidly node in an n8n workflow](./docs/n8n-node.webp)
+![The Apidly node in an n8n workflow](https://raw.githubusercontent.com/apidly-ltd/n8n-nodes-apidly/main/docs/n8n-node.webp)
 
 ## Compatibility
 
@@ -85,7 +85,7 @@ Releases go to npm from GitHub Actions with provenance (`.github/workflows/relea
 
 ## License
 
-[MIT](LICENSE.md), APIDLY LTD.
+[MIT](https://github.com/apidly-ltd/n8n-nodes-apidly/blob/main/LICENSE.md), APIDLY LTD.
 
 <!-- apidly-family -->
 ---
