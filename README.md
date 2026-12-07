@@ -61,11 +61,7 @@ Start and Restart write both rules to the server first; if that call fails, the 
 
 ## Screenshots
 
-Screenshots will be added after the node has been run in a real n8n instance:
-
-- `docs/screenshots/node-operations.png`: placeholder, the node's resource and operation picker.
-- `docs/screenshots/launch-guards.png`: placeholder, the Launch form with Spend Cap and Max Runtime.
-- `docs/screenshots/chat-completion.png`: placeholder, a Chat Completion run with simplified output.
+![The Apidly node in an n8n workflow](./docs/n8n-node.webp)
 
 ## Compatibility
 
@@ -80,7 +76,7 @@ npm test         # builds, then runs offline unit tests with a mocked HTTP layer
 npm run dev      # starts a local n8n with this node loaded
 ```
 
-Releases are published to npm from GitHub Actions with provenance (`.github/workflows/publish.yml`), as n8n requires for verified community nodes.
+Releases go to npm from GitHub Actions with provenance (`.github/workflows/release.yml`), as n8n requires for verified community nodes. The package is not on npm yet; until it is, install it from source.
 
 ## Resources
 
