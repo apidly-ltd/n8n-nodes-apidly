@@ -25,9 +25,12 @@ Follow the [community nodes installation guide](https://docs.n8n.io/integrations
 | Server | Launch | `POST /servers` |
 | Server | Get / Get Many | `GET /servers/{id}`, `GET /servers` |
 | Server | Start / Restart (sets the guards first) | `PUT /servers/{id}/automation`, then `POST /servers/{id}/start` or `/restart` |
+| Server | Get Automation / Set Automation (spend cap, maximum runtime, optional idle rule; does not start the server) | `GET /servers/{id}/automation`, `PUT /servers/{id}/automation` |
+| Server | Wait Until Running (polls until running; fails on error, suspended, destroyed or timeout) | `GET /servers/{id}` |
 | Server | Stop | `POST /servers/{id}/stop` |
 | Server | Delete (optional force) | `DELETE /servers/{id}` |
 | Budget | Get Status (this month's spend against the budget) | `GET /budget/status` |
+| Account | Get (organization, this key's scope, permissions, spending limit and expiry, balance) | `GET /me` |
 | Endpoint | Chat Completion (OpenAI-compatible) | `POST /endpoints/{id}/openai/v1/chat/completions` |
 | Endpoint | Get Many | `GET /endpoints` |
 

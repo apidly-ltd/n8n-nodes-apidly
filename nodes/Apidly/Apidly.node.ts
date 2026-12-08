@@ -8,14 +8,16 @@ import type {
 	INodeTypeDescription,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
 import {
+	accountOperations,
 	budgetOperations,
 	endpointFields,
 	endpointOperations,
 	gpuFields,
 	gpuOperations,
+	serverAutomationFields,
 	serverFields,
 	serverOperations,
 } from './descriptions';
@@ -53,6 +55,7 @@ export class Apidly implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{ name: 'Account', value: 'account' },
 					{ name: 'Budget', value: 'budget' },
 					{ name: 'Endpoint', value: 'endpoint' },
 					{ name: 'GPU', value: 'gpu' },
@@ -64,9 +67,11 @@ export class Apidly implements INodeType {
 			...gpuFields,
 			...serverOperations,
 			...serverFields,
+			...serverAutomationFields,
 			...endpointOperations,
 			...endpointFields,
 			...budgetOperations,
+			...accountOperations,
 		],
 	};
 
@@ -138,6 +143,8 @@ export class Apidly implements INodeType {
 					result = await executeServer.call(this, operation, i);
 				} else if (resource === 'budget') {
 					result = await apidlyApiRequest.call(this, 'GET', '/budget/status');
+				} else if (resource === 'account') {
+					result = await apidlyApiRequest.call(this, 'GET', '/me');
 				} else if (resource === 'endpoint') {
 					result = await executeEndpoint.call(this, operation, i);
 				} else {
@@ -256,6 +263,32 @@ async function executeServer(
 			);
 			return { ...started, automation };
 		}
+		case 'getAutomation':
+			return apidlyApiRequest.call(this, 'GET', serverPath.call(this, i, '/automation'));
+		case 'setAutomation': {
+			const body: IDataObject = {
+				...buildGuards.call(
+					this,
+					this.getNodeParameter('spendCapUsd', i, ''),
+					this.getNodeParameter('maxRuntimeHours', i, ''),
+					i,
+				),
+			};
+			const idle = this.getNodeParameter('idleRule', i, {}) as IDataObject;
+			if (idle.thresholdPct !== undefined || idle.minutes !== undefined) {
+				if (idle.thresholdPct === undefined || idle.minutes === undefined) {
+					throw new NodeOperationError(
+						this.getNode(),
+						'Idle Rule needs both GPU Load Below (%) and For (Minutes)',
+						{ itemIndex: i },
+					);
+				}
+				body.idle = { thresholdPct: Number(idle.thresholdPct), minutes: Number(idle.minutes) };
+			}
+			return apidlyApiRequest.call(this, 'PUT', serverPath.call(this, i, '/automation'), body);
+		}
+		case 'waitUntilRunning':
+			return waitUntilRunning.call(this, i);
 		case 'stop':
 			return apidlyApiRequest.call(this, 'POST', serverPath.call(this, i, '/stop'));
 		case 'delete': {
@@ -335,4 +368,42 @@ async function executeEndpoint(
 		model: answer.model ?? null,
 		usage: answer.usage ?? null,
 	};
+}
+
+/**
+ * Statuses that end the wait with an error. `stopped` is not one of them: right after a
+ * Start call the server can still report it for a moment, so it keeps polling until the timeout.
+ */
+const TERMINAL_STATUSES = ['error', 'suspended', 'destroyed'];
+
+/** Polls GET /servers/{id} until `running`; fails on a terminal status or at the timeout. */
+async function waitUntilRunning(this: IExecuteFunctions, i: number): Promise<IDataObject> {
+	const path = serverPath.call(this, i);
+	const timeoutMs = Number(this.getNodeParameter('timeoutSeconds', i, 600)) * 1000;
+	const intervalMs = Math.max(
+		10,
+		Number(this.getNodeParameter('pollIntervalSeconds', i, 5)) * 1000,
+	);
+	const started = Date.now();
+	for (;;) {
+		const answer = await apidlyApiRequest.call(this, 'GET', path);
+		const server = (answer.server as IDataObject | undefined) ?? answer;
+		const status = String(server.status ?? '');
+		if (status === 'running') return answer;
+		if (TERMINAL_STATUSES.includes(status)) {
+			throw new NodeOperationError(
+				this.getNode(),
+				`Server is ${status}, it will not become running by itself`,
+				{ itemIndex: i },
+			);
+		}
+		if (Date.now() - started + intervalMs > timeoutMs) {
+			throw new NodeOperationError(
+				this.getNode(),
+				`Server is still ${status || 'not running'} after ${Math.round(timeoutMs / 1000)} seconds`,
+				{ itemIndex: i },
+			);
+		}
+		await sleep(intervalMs);
+	}
 }

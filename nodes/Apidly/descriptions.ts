@@ -132,6 +132,12 @@ export const serverOperations: INodeProperties[] = [
 				action: 'Get a server',
 			},
 			{
+				name: 'Get Automation',
+				value: 'getAutomation',
+				description: "Read a server's spend cap, maximum runtime and other automatic rules",
+				action: 'Get the automation rules of a server',
+			},
+			{
 				name: 'Get Many',
 				value: 'getAll',
 				description: 'List your servers, newest first',
@@ -156,6 +162,12 @@ export const serverOperations: INodeProperties[] = [
 				action: 'Restart a server',
 			},
 			{
+				name: 'Set Automation',
+				value: 'setAutomation',
+				description: "Set a server's spend cap and maximum runtime (and optionally an idle rule)",
+				action: 'Set the automation rules of a server',
+			},
+			{
 				name: 'Start',
 				value: 'start',
 				description: 'Start a stopped server after setting its spend cap and maximum runtime',
@@ -166,6 +178,12 @@ export const serverOperations: INodeProperties[] = [
 				value: 'stop',
 				description: 'Stop a running server (the disk is kept and still billed)',
 				action: 'Stop a server',
+			},
+			{
+				name: 'Wait Until Running',
+				value: 'waitUntilRunning',
+				description: 'Poll a server until it is running, fails, or the time runs out',
+				action: 'Wait until a server is running',
 			},
 		],
 		default: 'getQuote',
@@ -225,7 +243,10 @@ export const serverFields: INodeProperties[] = [
 		required: true,
 		typeOptions: { minValue: 0.1, maxValue: 1000000, numberPrecision: 2 },
 		displayOptions: {
-			show: { resource: ['server'], operation: ['create', 'getQuote', 'restart', 'start'] },
+			show: {
+				resource: ['server'],
+				operation: ['create', 'getQuote', 'restart', 'setAutomation', 'start'],
+			},
 		},
 		default: 5,
 		description:
@@ -238,7 +259,10 @@ export const serverFields: INodeProperties[] = [
 		required: true,
 		typeOptions: { minValue: 0.25, maxValue: 2160, numberPrecision: 2 },
 		displayOptions: {
-			show: { resource: ['server'], operation: ['create', 'getQuote', 'restart', 'start'] },
+			show: {
+				resource: ['server'],
+				operation: ['create', 'getQuote', 'restart', 'setAutomation', 'start'],
+			},
 		},
 		default: 2,
 		description:
@@ -319,7 +343,19 @@ export const serverFields: INodeProperties[] = [
 		type: 'string',
 		required: true,
 		displayOptions: {
-			show: { resource: ['server'], operation: ['get', 'restart', 'start', 'stop', 'delete'] },
+			show: {
+				resource: ['server'],
+				operation: [
+					'get',
+					'getAutomation',
+					'restart',
+					'setAutomation',
+					'start',
+					'stop',
+					'delete',
+					'waitUntilRunning',
+				],
+			},
 		},
 		default: '',
 		placeholder: 'ins_...',
@@ -548,5 +584,70 @@ export const budgetOperations: INodeProperties[] = [
 			},
 		],
 		default: 'getStatus',
+	},
+];
+
+export const accountOperations: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['account'] } },
+		options: [
+			{
+				name: 'Get',
+				value: 'get',
+				description:
+					'The organization, this API key (scope, permissions, spending limit, expiry) and the balance',
+				action: 'Get the account and key',
+			},
+		],
+		default: 'get',
+	},
+];
+
+export const serverAutomationFields: INodeProperties[] = [
+	{
+		displayName: 'Idle Rule',
+		name: 'idleRule',
+		type: 'collection',
+		placeholder: 'Add Idle Rule',
+		displayOptions: { show: { resource: ['server'], operation: ['setAutomation'] } },
+		default: {},
+		description: 'Stop the server when its GPU stays below a load for a while. Set both fields.',
+		options: [
+			{
+				displayName: 'GPU Load Below (%)',
+				name: 'thresholdPct',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 50, numberPrecision: 0 },
+				default: 5,
+			},
+			{
+				displayName: 'For (Minutes)',
+				name: 'minutes',
+				type: 'number',
+				typeOptions: { minValue: 10, maxValue: 1440, numberPrecision: 0 },
+				default: 30,
+			},
+		],
+	},
+	{
+		displayName: 'Timeout (Seconds)',
+		name: 'timeoutSeconds',
+		type: 'number',
+		typeOptions: { minValue: 5, maxValue: 3600 },
+		displayOptions: { show: { resource: ['server'], operation: ['waitUntilRunning'] } },
+		default: 600,
+		description: 'Give up (and fail) when the server is not running after this long',
+	},
+	{
+		displayName: 'Poll Interval (Seconds)',
+		name: 'pollIntervalSeconds',
+		type: 'number',
+		typeOptions: { minValue: 1, maxValue: 120 },
+		displayOptions: { show: { resource: ['server'], operation: ['waitUntilRunning'] } },
+		default: 5,
 	},
 ];

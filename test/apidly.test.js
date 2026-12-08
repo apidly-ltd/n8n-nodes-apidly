@@ -342,6 +342,7 @@ test('node description: every launch and start exposes required guards', () => {
 			'create',
 			'getQuote',
 			'restart',
+			'setAutomation',
 			'start',
 		]);
 	}
@@ -372,4 +373,125 @@ test('Budget: get status reads /budget/status', async () => {
 	assert.equal(ctx.calls[0].method, 'GET');
 	assert.equal(ctx.calls[0].url, '/budget/status');
 	assert.equal(out[0].json.status.level, 'ok');
+});
+
+test('Server: get automation reads the rules', async () => {
+	const ctx = makeContext(
+		{ resource: 'server', operation: 'getAutomation', serverId: 'ins_1' },
+		() => ({
+			rules: { spendCapCents: 500, maxRuntimeHours: 2 },
+			nextStopAt: null,
+			nextStartAt: null,
+		}),
+	);
+	const [out] = await run(ctx);
+	assert.equal(ctx.calls[0].method, 'GET');
+	assert.equal(ctx.calls[0].url, '/servers/ins_1/automation');
+	assert.equal(out[0].json.rules.spendCapCents, 500);
+});
+
+test('Server: set automation sends the guards and an optional idle rule, without starting', async () => {
+	const ctx = makeContext(
+		{
+			resource: 'server',
+			operation: 'setAutomation',
+			serverId: 'ins_1',
+			spendCapUsd: 3,
+			maxRuntimeHours: 4,
+			idleRule: { thresholdPct: 5, minutes: 30 },
+		},
+		() => ({ rules: {} }),
+	);
+	await run(ctx);
+	assert.equal(ctx.calls.length, 1);
+	assert.equal(ctx.calls[0].method, 'PUT');
+	assert.equal(ctx.calls[0].url, '/servers/ins_1/automation');
+	assert.deepEqual(ctx.calls[0].body, {
+		spendCapCents: 300,
+		maxRuntimeHours: 4,
+		idle: { thresholdPct: 5, minutes: 30 },
+	});
+});
+
+test('Server: set automation refuses a missing cap or a half idle rule', async () => {
+	const noCap = makeContext(
+		{
+			resource: 'server',
+			operation: 'setAutomation',
+			serverId: 'ins_1',
+			spendCapUsd: '',
+			maxRuntimeHours: 2,
+		},
+		() => ({}),
+	);
+	await assert.rejects(run(noCap), /Spend Cap/);
+	assert.equal(noCap.calls.length, 0);
+	const half = makeContext(
+		{
+			resource: 'server',
+			operation: 'setAutomation',
+			serverId: 'ins_1',
+			spendCapUsd: 1,
+			maxRuntimeHours: 2,
+			idleRule: { minutes: 30 },
+		},
+		() => ({}),
+	);
+	await assert.rejects(run(half), /Idle Rule needs both/);
+	assert.equal(half.calls.length, 0);
+});
+
+test('Server: wait until running polls until the status is running', async () => {
+	const statuses = ['starting', 'starting', 'running'];
+	const ctx = makeContext(
+		{
+			resource: 'server',
+			operation: 'waitUntilRunning',
+			serverId: 'ins_1',
+			timeoutSeconds: 60,
+			pollIntervalSeconds: 0.01,
+		},
+		(_o, n) => ({ server: { id: 'ins_1', status: statuses[n - 1] } }),
+	);
+	const [out] = await run(ctx);
+	assert.equal(ctx.calls.length, 3);
+	assert.equal(ctx.calls[0].url, '/servers/ins_1');
+	assert.equal(out[0].json.server.status, 'running');
+});
+
+test('Server: wait until running fails on an error status and on timeout', async () => {
+	const failed = makeContext(
+		{
+			resource: 'server',
+			operation: 'waitUntilRunning',
+			serverId: 'ins_1',
+			pollIntervalSeconds: 0.01,
+		},
+		() => ({ server: { status: 'error' } }),
+	);
+	await assert.rejects(run(failed), /Server is error/);
+	assert.equal(failed.calls.length, 1);
+	const slow = makeContext(
+		{
+			resource: 'server',
+			operation: 'waitUntilRunning',
+			serverId: 'ins_1',
+			timeoutSeconds: 0.05,
+			pollIntervalSeconds: 0.02,
+		},
+		() => ({ server: { status: 'provisioning' } }),
+	);
+	await assert.rejects(run(slow), /still provisioning/);
+});
+
+test('Account: get reads /me (organization, key and balance)', async () => {
+	const ctx = makeContext({ resource: 'account', operation: 'get' }, () => ({
+		org: { id: 'org_1' },
+		key: { scope: 'servers' },
+		balance: { state: 'ok' },
+	}));
+	const [out] = await run(ctx);
+	assert.equal(ctx.calls[0].method, 'GET');
+	assert.equal(ctx.calls[0].url, '/me');
+	assert.equal(out[0].json.key.scope, 'servers');
 });
